@@ -1,0 +1,172 @@
+{
+  "site": {
+    "title": "Grid2Lane: Cells Estimate Geometry, Queries Decide Lanes for Monocular 3D Lane Detection",
+    "venue": "",
+    "description": "Grid2Lane (G2L) keeps per-cell lane geometry in a dense BEV head and assigns the per-lane decisions of existence and extent to a fixed set of queries, delivering real-time monocular 3D lane detection inside one static graph.",
+    "keywords": "3D lane detection, monocular, BEV, OpenLane, query-based grouping, real-time, embedded GPU",
+    "favicon": "favicon.ico",
+    "lang": "en",
+    "url": "",
+    "publicationDate": "2026"
+  },
+  "authors": [
+    { "name": "Xiang Jia", "url": "https://github.com/SunlifeV", "affiliations": [1] },
+    { "name": "Zhicheng Xu", "affiliations": [1] },
+    { "name": "Jiangdong Xia", "affiliations": [1] },
+    { "name": "Aizierjiang Aiersilan", "url": "https://ezharjan.github.io", "affiliations": [2] }
+  ],
+  "affiliations": [
+    { "id": 1, "name": "Independent Researcher" },
+    { "id": 2, "name": "George Washington University" }
+  ],
+  "links": [
+    { "type": "paper", "label": "Paper", "icon": "fas fa-file-pdf", "url": "https://arxiv.org/pdf/2612.23065", "enabled": true },
+    { "type": "arxiv", "label": "arXiv", "icon": "ai ai-arxiv", "url": "https://arxiv.org/abs/2612.23065", "enabled": true }
+  ],
+  "abstract": {
+    "title": "Abstract",
+    "body": "Dense 3D lane detectors estimate lateral position and height per BEV cell, then form lanes after the network by clustering or graph search, where 84% of clustering false positives come from errors in lane existence and extent. Grid2Lane (G2L) keeps per-cell geometry in a dense head over a road-profile prior and assigns the per-lane decisions to 24 queries supervised on the whole lane, decoding in one static graph. On OpenLane, G2L achieves the highest F1 with ResNet-18 (67.5), ResNet-50 (68.3) and a frozen DINOv3 ViT-B (69.1), and G2L-S runs in 12.1 ms on a Jetson Orin Nano Super (+0.3 ms from 0 to 12 lanes)."
+  },
+  "sections": [
+    {
+      "type": "html",
+      "body": "<div class=\"teaser-row\"><div class=\"teaser-left\"><img src=\"static/images/teaser_3d.png\" alt=\"Clustering versus G2L in 3D\"></div><div class=\"teaser-right\"><img src=\"static/images/teaser_latency.png\" alt=\"F1 versus median latency on Jetson Orin Nano Super\"></div></div><p class=\"fig-caption\">Left: the same dense output decoded by embedding clustering and by G2L (red: ground truth, green: prediction). Clustering extends a lane 20 m beyond ground truth and adds a 15 m spurious lane; every lane of G2L ends within 4 m. Right: F1 versus median latency on a Jetson Orin Nano Super (TensorRT fp16).</p>"
+    },
+    {
+      "type": "html",
+      "title": "Motivation",
+      "body": "<div class=\"split-row\"><div class=\"split-text\"><p>A lane involves two kinds of quantities. Lateral position and height on each row are <i>per-cell geometry</i>, determined by local evidence. Whether a group of cells forms a lane and where it ends are <i>per-lane decisions</i>, which no single cell can make.</p><p>Dense detectors leave both to cells and score thresholds, without a whole-lane loss. On our dense baseline, 84% of clustering false positives are over-extended or spurious lanes. Sweeping the threshold moves along one precision–recall curve; whole-lane query supervision lifts the entire curve (+3.7 precision at equal recall).</p></div><div class=\"split-fig\"><img src=\"static/images/observation.png\" alt=\"Precision-recall curves and unmatched lane breakdown\"><p class=\"fig-caption left\">(a) Sweeping clustering thresholds and alternative linkers remain on or below the curve; G2L lies above it. (b) Unmatched predicted lanes by type on OpenLane val.</p></div></div>"
+    },
+    {
+      "type": "group",
+      "title": "Method",
+      "blocks": [
+        {
+          "type": "html",
+          "body": "<img src=\"static/images/overview.png\" alt=\"Overview of Grid2Lane\" style=\"width:100%;display:block;\"><p class=\"fig-caption\">The dense head (blue) estimates per-cell geometry over a road-profile prior. The grouping head (orange) attends to 3×2 tokens with 24 queries, predicts per-cell membership, and decodes inside one static graph.</p><div class=\"method-notes\"><div><h4>Dense head and RPP</h4>90×48 BEV grid (3–100 m, ±12 m) over a parabolic road-profile prior regressed per frame from lane annotations alone (94.5% vs. 36.5% within 10 cm on ≥2% slopes).</div><div><h4>Grouping head</h4>Every 3×2 patch forms one of 720 fixed tokens. 24 queries predict per-cell membership, matched one-to-one and supervised on the whole lane.</div><div><h4>Decoding</h4>Target defined from each cell's predicted position (nearest lane only). Thresholds θ<sub>e</sub> and θ<sub>m</sub> select queries and cells; positions average by σ(m)σ(o<sub>rc</sub>); lanes under 4 rows are discarded.</div></div><img src=\"static/images/rpp_surface.png\" alt=\"Predicted RPP road surfaces\" style=\"width:84%;display:block;margin:0 auto;\"><p class=\"fig-caption\">Predicted RPP surfaces (blue mesh) and ground-truth lanes (orange) from a single image on uphill, cross-slope downhill and 100 m roads (OpenLane val).</p>"
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "title": "Results",
+      "blocks": [
+        { "type": "subtitle", "text": "OpenLane" },
+        {
+          "type": "table",
+          "caption": "Comparison with published methods on OpenLane.",
+          "columns": [
+            { "header": "Method", "align": "left" },
+            { "header": "Backbone", "align": "left" },
+            { "header": "Input" },
+            { "header": "F1 ↑" },
+            { "header": "F1@0.5 m ↑" },
+            { "header": "Cat. Acc ↑" },
+            { "header": "x near ↓" },
+            { "header": "x far ↓" },
+            { "header": "z near ↓" },
+            { "header": "z far ↓" }
+          ],
+          "rows": [
+            { "cells": ["<i>With LiDAR, multiple frames or map priors</i>", "", "", "", "", "", "", "", "", ""] },
+            { "cells": ["SparseLaneSTP", "R50 (multi-frame)", "720×960", "66.1", "–", "–", ".203", ".240", ".066", ".092"] },
+            { "cells": ["HSDF-Lane", "R50 (LiDAR height, training)", "600×800", "66.3", "–", "–", ".201", ".223", ".088", ".114"] },
+            { "cells": ["HSDF-Lane + FPN", "R50 (LiDAR height, training)", "600×800", "66.9", "–", "–", ".186", ".226", ".084", ".114"] },
+            { "cells": ["SGC-Lane", "Swin-B (SD map)", "720×960<sup>‡</sup>", "68.0", "–", "–", ".197", ".237", ".072", ".101"] },
+            { "cells": ["<i>Camera only, single frame</i>", "", "", "", "", "", "", "", "", ""] },
+            { "cells": ["GLane3D-Lite", "R18", "384×720", "61.5", "53.8", "–", ".221", ".252", ".073", ".101"] },
+            { "cells": ["BEV-LaneDet<sup>†</sup>", "R34", "576×1024", "62.1", "–", "–", ".212", ".247", ".088", ".116"] },
+            { "cells": ["ReManNet", "R18", "360×480", "63.5", "–", "92.8", ".222", ".265", ".069", ".089"] },
+            { "cells": ["LATR", "R50", "720×960", "61.9", "54.0", "92.0", ".219", ".259", ".075", ".104"] },
+            { "cells": ["GLane3D-Base", "R50", "384×720", "63.9", "57.9", "–", ".193", ".234", ".065", ".090"] },
+            { "cells": ["Rethinking", "R50", "720×960<sup>‡</sup>", "64.7", "–", "92.8", ".205", ".255", ".074", ".105"] },
+            { "cells": ["ReManNet", "R50", "360×480", "65.7", "–", "94.7", ".189", ".205", ".060", ".072"] },
+            { "cells": ["GLane3D-Large", "Swin-B", "512×960", "66.0", "61.1", "–", ".170", ".203", ".063", ".087"] },
+            { "cells": ["<i>Ours (camera only, single frame)</i>", "", "", "", "", "", "", "", "", ""] },
+            { "class": "baseline-row", "cells": ["<i>Dense baseline (clustering)</i>", "<i>R18</i>", "<i>600×800</i>", "<i>64.1</i>", "<i>56.7</i>", "<i>89.7</i>", "<i>.207</i>", "<i>.237</i>", "<i>.069</i>", "<i>.101</i>"] },
+            { "class": "baseline-row", "cells": ["G2L-S", "R18", "360×480", "64.7", "57.2", "91.4", ".211", ".238", ".074", ".106"] },
+            { "class": "baseline-row", "cells": ["G2L-S", "R18", "600×800", "67.5", "60.7", "92.7", ".190", ".222", ".069", ".099"] },
+            { "class": "baseline-row", "cells": ["G2L-B", "R50", "600×800", "<u>68.3</u>", "<u>61.8</u>", "93.5", ".195", ".216", ".066", ".095"] },
+            { "class": "baseline-row", "cells": ["G2L-D (frozen DINOv3)", "ViT-B/16", "600×800", { "v": "69.1", "class": "best" }, { "v": "63.2", "class": "best" }, "93.7", ".165", ".207", ".064", ".091"] }
+          ],
+          "legend": "†: our reproduction; ‡: not stated for this model; –: not reported. Errors in metres. Ours: seed 0 (3-run mean: G2L-S 67.36 ± 0.13, dense baseline 63.90 ± 0.19)."
+        },
+        { "type": "subtitle", "text": "Assembly on identical dense outputs" },
+        {
+          "type": "table",
+          "caption": "Controlled comparison of lane assembly schemes.",
+          "columns": [
+            { "header": "Assembly", "align": "left" },
+            { "header": "F1 ↑" },
+            { "header": "ΔF1" },
+            { "header": "P" },
+            { "header": "R" },
+            { "header": "F1@0.5 m ↑" }
+          ],
+          "rows": [
+            { "cells": ["<i>Same G2L-S weights, only the decoding replaced</i>", "", "", "", "", ""] },
+            { "cells": ["Clustering (default)", "63.9", "−3.5", "58.2", "70.9", "56.4"] },
+            { "cells": ["Clustering (tuned on val)", "65.7", "−1.7", "67.7", "63.9", "59.0"] },
+            { "cells": ["Greedy row linking", "63.7", "−3.8", "65.8", "61.7", "57.1"] },
+            { "cells": ["Hungarian row linking", "64.2", "−3.3", "66.3", "62.2", "57.5"] },
+            { "class": "baseline-row", "cells": ["G2L", { "v": "67.5", "class": "best" }, "–", "71.1", "64.2", "60.7"] },
+            { "cells": ["<i>Separately trained networks</i>", "", "", "", "", ""] },
+            { "cells": ["Dense baseline, clustering", "64.1", "−3.4", "58.8", "70.5", "56.7"] },
+            { "cells": ["Dense baseline + learned adjacency", { "v": "64.2", "class": "best" }, "−3.2", "71.1", "58.6", "59.2"] },
+            { "cells": ["<i>Dense baseline frozen, only the assembly module trained (8 epochs)</i>", "", "", "", "", ""] },
+            { "cells": ["Learned adjacency", "64.0", "−3.5", "71.3", "58.1", "–"] },
+            { "class": "baseline-row", "cells": ["G2L grouping head", { "v": "66.1", "class": "best" }, "−1.3", "72.1", "61.1", "–"] },
+            { "cells": ["<i>BEV-LaneDet dense head (R34, our training setting)</i>", "", "", "", "", ""] },
+            { "cells": ["Clustering", "62.3", "−1.4", "65.2", "59.7", "–"] },
+            { "class": "baseline-row", "cells": ["G2L", { "v": "63.7", "class": "best" }, "–", "70.3", "58.3", "–"] },
+            { "cells": ["G2L weights, clustering", "62.4", "−1.4", "65.2", "59.7", "–"] }
+          ],
+          "legend": "ΔF1 relative to G2L-S (last block: to G2L on BEV-LaneDet), computed before rounding."
+        },
+        {
+          "type": "html",
+          "body": "<img src=\"static/images/qualitative.png\" alt=\"Clustering versus G2L on three frames\" style=\"width:66%;max-width:640px;display:block;margin:1.5rem auto 0;\"><p class=\"fig-caption\">Clustering vs. G2L on identical G2L-S weights (red: ground truth, green: prediction). Clustering extends a lane 23, 49 and 17 m past ground truth; every lane of G2L ends within 7 m.</p>"
+        },
+        { "type": "subtitle", "text": "Efficiency on a Jetson Orin Nano Super" },
+        {
+          "type": "table",
+          "caption": "Inference plus post-processing latency (batch 1, TensorRT fp16, ms).",
+          "columns": [
+            { "header": "Method", "align": "left" },
+            { "header": "Post-proc." },
+            { "header": "Params (M)" },
+            { "header": "MACs (G)" },
+            { "header": "p50 / p99 ↓" },
+            { "header": "F1 ↑" }
+          ],
+          "rows": [
+            { "class": "baseline-row", "cells": ["G2L-S (R18)", "in graph", "22.2", "32.1", { "v": "12.1 / 12.3", "class": "best" }, "<u>67.5</u>"] },
+            { "cells": ["Anchor3DLane (R18)", "NMS*", { "v": "12.2", "class": "best" }, "38.0", "<b>12.1</b> / 13.4", "53.1"] },
+            { "cells": ["Anchor3DLane++ (R18)", "NMS*", "217.4", "40.3", "14.0 / 14.9", "57.9"] },
+            { "class": "baseline-row", "cells": ["<i>Dense baseline (R18)</i>", "clustering", "21.2", { "v": "31.3", "class": "best" }, "21.6 / 30.2", "64.1"] },
+            { "cells": ["BEV-LaneDet<sup>†</sup> (R34)", "clustering", "43.2", "54.6", "25.5 / 80.0", "62.1"] },
+            { "class": "baseline-row", "cells": ["G2L-B (R50)", "in graph", "46.9", "80.9", "25.6 / 26.6", { "v": "68.3", "class": "best" }] },
+            { "cells": ["LATR<sup>◇</sup> (R50)", "threshold*", "48.2", "144.2", "62.2 / 62.8", "61.9"] },
+            { "cells": ["PersFormer (EffNet-B7)", "NMS*", "61.6", "92.2", "82.0 / 84.3", "53.1"] },
+            { "cells": ["HSDF-Lane + FPN<sup>◇</sup> (R50)", "clustering", "35.2", "113.1", "130.1 / 211.3", "66.9"] },
+            { "cells": ["SC-Lane (R50)", "clustering", "90.0", "329.1", "190.7 / 264.3", "64.3"] }
+          ],
+          "legend": "†: our reproduction; *: GPU post-processing; ◇: partly fp32. G2L-S latency grows by 0.3 ms from 0 to 12 lanes (vs. 10.0 ms for the clustering baseline)."
+        }
+      ]
+    },
+    {
+      "type": "group",
+      "title": "On-Device Results",
+      "blocks": [
+        {
+          "type": "html",
+          "body": "<div class=\"device-grid\"><figure class=\"device-item\"><img src=\"static/images/jetson_up_down.jpg\" alt=\"Up and down slope\" loading=\"lazy\"><figcaption>Up &amp; down slope</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_curve.jpg\" alt=\"Curve\" loading=\"lazy\"><figcaption>Curve</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_night.jpg\" alt=\"Night\" loading=\"lazy\"><figcaption>Night</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_extreme_weather.jpg\" alt=\"Extreme weather\" loading=\"lazy\"><figcaption>Extreme weather</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_intersection.jpg\" alt=\"Intersection\" loading=\"lazy\"><figcaption>Intersection</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_merge_split.jpg\" alt=\"Merge and split\" loading=\"lazy\"><figcaption>Merge &amp; split (12 lanes, 12.29 ms)</figcaption></figure></div>"
+        }
+      ]
+    }
+  ],
+  "poster": { "enabled": false, "file": "paper_poster.pdf" },
+  "bibtex": { "enabled": true, "title": "BibTeX", "entry": "@article{jia2026grid2lane,\n  title   = {Grid2Lane: Cells Estimate Geometry, Queries Decide Lanes for Monocular 3D Lane Detection},\n  author  = {Jia, Xiang and Xu, Zhicheng and Xia, Jiangdong and Aiersilan, Aizierjiang},\n  journal = {arXiv preprint arXiv:2612.23065},\n  year    = {2026}\n}" },
+  "footer": { "showLinks": false, "text": "© 2026 The authors." }
+}
