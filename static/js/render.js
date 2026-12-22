@@ -206,6 +206,12 @@
             if (v.caption) col.appendChild(h("p", { "class": "fig-caption has-text-centered", html: v.caption }));
           });
         break;
+      case "road3d":
+        col.appendChild(buildRoad3d(node));
+        break;
+      case "clips":
+        col.appendChild(buildClips(node));
+        break;
       case "html":
         col.appendChild(h("div", { "class": "content " + alignClass(node.align), html: node.body || "" }));
         break;
@@ -250,6 +256,210 @@
       }));
     }
     return wrap;
+  }
+
+  /* ---------- draggable 3D road surface ----------
+   * Reads { x, y, scenes: [{ label, image, end, z, pred, gt }] }: heights z on the
+   * x (forward) by y (left) grid and lanes as [x, y, z] points, all in metres. */
+  function buildRoad3d(node) {
+    var frag = document.createDocumentFragment();
+    var bar = h("div", { "class": "clip-tabs", role: "group", "aria-label": "Choose a road" });
+    var img = h("img", { alt: "Input image with predicted lanes" });
+    var cv = h("canvas", { tabindex: "0", role: "img" });
+    frag.appendChild(bar);
+    frag.appendChild(h("div", { "class": "road3d" }, [img, cv]));
+    if (node.caption) frag.appendChild(h("p", { "class": "fig-caption", html: node.caption }));
+    var ctx = cv.getContext("2d");
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var data, scene, lim, yaw = -0.5, pitch = 0.3, touched = false, visible = false, last = 0, clock = 0, looping = false;
+
+    // Height colour: blue below the car, light grey level with it, orange above.
+    function colour(z) {
+      var k = Math.max(-1, Math.min(1, z / lim)), a = Math.abs(k), to = k < 0 ? [47, 111, 176] : [217, 96, 15];
+      return "rgb(" + [232, 234, 237].map(function (v, i) { return Math.round(v + (to[i] - v) * a); }).join(",") + ")";
+    }
+
+    function draw() {
+      if (!scene) return;
+      var W = cv.clientWidth, H = cv.clientHeight, r = window.devicePixelRatio || 1;
+      if (!W || !H) return;
+      if (cv.width !== Math.round(W * r)) cv.width = Math.round(W * r);
+      if (cv.height !== Math.round(H * r)) cv.height = Math.round(H * r);
+      ctx.setTransform(r, 0, 0, r, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), D = 72;
+      function view(p) {
+        // Stretched for reading (stated in the caption): width 2x and height 4x against length.
+        var X = (p[0] - 51) * 0.5, Y = p[1], Z = (p[2] - scene.end / 2) * 2;
+        var right = -X * sy - Y * cy, ahead = X * cy - Y * sy;
+        return [right, Z * cp + ahead * sp, ahead * cp - Z * sp + D];
+      }
+      // Fit the whole road for the current angle.
+      var box = [[3, 12, 0], [3, -12, 0], [100, 12, 0], [100, -12, 0], [100, 12, scene.end], [100, -12, scene.end]].map(function (p) {
+        var v = view(p); return [v[0] / v[2], v[1] / v[2]];
+      });
+      var xs = box.map(function (b) { return b[0]; }), ys = box.map(function (b) { return b[1]; });
+      var x0 = Math.min.apply(null, xs), x1 = Math.max.apply(null, xs), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys);
+      var f = Math.min((W - 60) / (x1 - x0), (H - 96) / (y1 - y0));
+      function at(p) {
+        var v = view(p);
+        return [W / 2 + (v[0] / v[2] - (x0 + x1) / 2) * f, H / 2 + 14 - (v[1] / v[2] - (y0 + y1) / 2) * f, v[2]];
+      }
+      function path(pts, close) {
+        ctx.beginPath();
+        pts.forEach(function (p, i) { var q = at(p); if (i) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); });
+        if (close) ctx.closePath();
+      }
+      ctx.lineJoin = ctx.lineCap = "round";
+      path([[3, 12, 0], [100, 12, 0], [100, -12, 0], [3, -12, 0]], true);
+      ctx.fillStyle = "rgba(100,110,125,0.07)"; ctx.fill();
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#8a94a3"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+
+      var gx = data.x, gy = data.y, z = scene.z, quads = [];
+      for (var i = 0; i < gx.length - 1; i++) for (var j = 0; j < gy.length - 1; j++) {
+        var c = [[gx[i], gy[j], z[i][j]], [gx[i], gy[j + 1], z[i][j + 1]], [gx[i + 1], gy[j + 1], z[i + 1][j + 1]], [gx[i + 1], gy[j], z[i + 1][j]]];
+        quads.push([view([(gx[i] + gx[i + 1]) / 2, (gy[j] + gy[j + 1]) / 2, c[0][2]])[2], c]);
+      }
+      quads.sort(function (a, b) { return b[0] - a[0]; });
+      quads.forEach(function (q) {
+        path(q[1], true);
+        ctx.fillStyle = colour((q[1][0][2] + q[1][1][2] + q[1][2][2] + q[1][3][2]) / 4); ctx.fill();
+        ctx.strokeStyle = "rgba(70,80,95,0.28)"; ctx.lineWidth = 0.7; ctx.stroke();
+      });
+      function lanes(list, col, w) {
+        list.forEach(function (l) { path(l, false); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); });
+      }
+      lanes(scene.gt, "#fa9696", W < 420 ? 4 : 6);
+      lanes(scene.pred, "#148c3c", W < 420 ? 1.8 : 2.4);
+
+      // Height of the road 100 m ahead, measured from the flat ground.
+      var g = at([100, 0, 0]), e = at([100, 0, scene.end]);
+      ctx.font = "600 13px 'Noto Sans', sans-serif"; ctx.fillStyle = "#1a1a1a"; ctx.textAlign = "center";
+      if (Math.abs(scene.end) >= 1) {
+        ctx.strokeStyle = "#1a1a1a"; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(g[0], g[1]); ctx.lineTo(e[0], e[1]); ctx.stroke();
+      }
+      var txt = (scene.end > 0 ? "+" : "\u2212") + Math.abs(scene.end).toFixed(1) + " m at 100 m";
+      var tx = Math.max(62, Math.min(W - 62, e[0]));
+      var ty = Math.min(e[1], g[1]) - 14;
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 5; ctx.strokeText(txt, tx, ty); ctx.fillText(txt, tx, ty);
+      var s = at([3, 0, z[0][6]]);
+      ctx.font = "12px 'Noto Sans', sans-serif"; ctx.fillStyle = "#4a5568";
+      ctx.fillText("car", Math.max(16, Math.min(W - 16, s[0])), s[1] + 24);
+
+      // Colour key
+      var kw = 90, kx = W - kw - 40, ky = 14, gr = ctx.createLinearGradient(kx, 0, kx + kw, 0);
+      gr.addColorStop(0, colour(-lim)); gr.addColorStop(0.5, colour(0)); gr.addColorStop(1, colour(lim));
+      ctx.fillStyle = gr; ctx.fillRect(kx, ky, kw, 8);
+      ctx.fillStyle = "#4a5568"; ctx.font = "11px 'Noto Sans', sans-serif";
+      ctx.fillText("\u2212" + lim, kx, ky + 21); ctx.fillText("0", kx + kw / 2, ky + 21); ctx.fillText("+" + lim + " m", kx + kw, ky + 21);
+    }
+
+    function tick(t) {
+      if (touched || still || !visible) { looping = false; return; }
+      if (last) clock += Math.min(t - last, 100) / 1000;
+      last = t;
+      yaw = -0.5 - 0.35 * Math.sin(clock * 0.5);
+      draw();
+      requestAnimationFrame(tick);
+    }
+    function wake() { if (!looping && visible && !touched && !still) { looping = true; last = 0; requestAnimationFrame(tick); } }
+    function turn(dx, dy) {
+      touched = true;
+      yaw += dx * 0.008;
+      pitch = Math.max(0.03, Math.min(1.45, pitch + dy * 0.006));
+      draw();
+    }
+    var from = null;
+    cv.addEventListener("pointerdown", function (e) { from = [e.clientX, e.clientY]; touched = true; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener("pointermove", function (e) { if (!from) return; turn(e.clientX - from[0], e.clientY - from[1]); from = [e.clientX, e.clientY]; });
+    ["pointerup", "pointercancel"].forEach(function (n) { cv.addEventListener(n, function () { from = null; }); });
+    cv.addEventListener("keydown", function (e) {
+      var d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, 12], ArrowDown: [0, -12] }[e.key];
+      if (d) { e.preventDefault(); turn(d[0], d[1]); }
+    });
+
+    fetch(node.data).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (d) {
+      data = d;
+      function show(s) {
+        scene = s;
+        if (!touched) pitch = s.end < 0 ? 0.55 : 0.3;   // look down into a descent
+        lim = Math.max(1, Math.ceil(Math.max.apply(null, s.z.map(function (row) { return Math.max.apply(null, row.map(Math.abs)); }))));
+        img.src = s.image;
+        cv.setAttribute("aria-label", "3D view of the predicted road: " + s.label + ", " + s.end + " metres at 100 metres ahead. Use the arrow keys to rotate.");
+        draw();
+      }
+      d.scenes.forEach(function (s, i) {
+        var b = h("button", { type: "button", "aria-pressed": i ? "false" : "true", text: s.label });
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(bar.children, function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+          show(s);
+        });
+        bar.appendChild(b);
+      });
+      show(d.scenes[0]);
+      if ("ResizeObserver" in window) new ResizeObserver(draw).observe(cv);
+      if ("IntersectionObserver" in window) new IntersectionObserver(function (es) {
+        visible = es[es.length - 1].isIntersecting; wake();
+      }, { threshold: 0.2 }).observe(cv);
+    }).catch(function () { cv.style.display = "none"; img.src = "static/images/rpp_surface.png"; });
+    return frag;
+  }
+
+  /* ---------- looping clips, optionally with tabs ----------
+   * One <video>; a tab swaps its source, so only the clip on show is loaded.
+   * It plays while visible, and never starts by itself under reduced motion. */
+  function buildClips(node) {
+    var items = node.items || [];
+    var frag = document.createDocumentFragment();
+    if (!items.length) return frag;
+    var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var v = h("video", { "class": "clip", loop: "", playsinline: "", preload: "none" });
+    // The control sits below the clip: native controls would cover the bird's-eye view.
+    var toggle = h("button", { type: "button", "class": "clip-toggle", text: "Play" });
+    toggle.addEventListener("click", function () { if (v.paused) v.play(); else v.pause(); });
+    v.muted = true;
+    var visible = false, paused = false, auto = false;
+    function play() {
+      if (still || paused || !visible) return;
+      var p = v.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    v.addEventListener("pause", function () { if (!auto && !v.ended) paused = true; auto = false; toggle.textContent = "Play"; });
+    v.addEventListener("play", function () { paused = false; auto = false; toggle.textContent = "Pause"; });
+    function show(it) {
+      auto = !v.paused;
+      v.style.aspectRatio = it.ratio || "16/9";
+      v.poster = it.poster || "";
+      v.setAttribute("aria-label", it.alt || it.label || "Video");
+      v.src = it.src;
+      play();
+    }
+    if (items.length > 1) {
+      var bar = h("div", { "class": "clip-tabs", role: "group", "aria-label": "Choose a clip" });
+      items.forEach(function (it, i) {
+        var b = h("button", { type: "button", "aria-pressed": i ? "false" : "true", text: it.label });
+        b.addEventListener("click", function () {
+          Array.prototype.forEach.call(bar.children, function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+          paused = false;
+          show(it);
+        });
+        bar.appendChild(b);
+      });
+      frag.appendChild(bar);
+    }
+    frag.appendChild(v);
+    frag.appendChild(toggle);
+    if (node.caption) frag.appendChild(h("p", { "class": "fig-caption", html: node.caption }));
+    show(items[0]);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (es) {
+        visible = es[es.length - 1].isIntersecting;
+        if (visible) play();
+        else if (!v.paused) { auto = true; v.pause(); }
+      }, { threshold: 0.25 }).observe(v);
+    }
+    return frag;
   }
 
   /* ---------- figure with graceful placeholder ---------- */
@@ -408,6 +618,10 @@
     applyHead(cfg);
     var frag = document.createDocumentFragment();
     frag.appendChild(buildHero(cfg));
+    if (cfg.lead && cfg.lead.length) {
+      var lead = buildSection({ type: "group", blocks: cfg.lead }, { tightTop: true });
+      if (lead) frag.appendChild(lead);
+    }
     var abs = buildAbstract(cfg);
     if (abs) frag.appendChild(abs);
     (cfg.sections || []).forEach(function (s) {

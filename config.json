@@ -49,6 +49,21 @@
     },
     {
       "type": "group",
+      "title": "On-Device Results",
+      "blocks": [
+        {
+          "type": "clips",
+          "items": [
+            { "label": "Slope & curve", "src": "static/videos/device_curve.mp4", "poster": "static/videos/device_curve.jpg", "ratio": "5/2", "alt": "G2L-S on a sloped, curved highway" },
+            { "label": "Merge & split", "src": "static/videos/device_merge_split.mp4", "poster": "static/videos/device_merge_split.jpg", "ratio": "5/2", "alt": "G2L-S where lanes merge and split" },
+            { "label": "Night", "src": "static/videos/device_night.mp4", "poster": "static/videos/device_night.jpg", "ratio": "5/2", "alt": "G2L-S at night" }
+          ],
+          "caption": "G2L-S outputs computed on a Jetson Orin Nano Super (TensorRT fp16), shown at 10 frames per second. Left: lanes in the image. Right: predicted 3D lanes on the predicted road surface; colour gives road height."
+        }
+      ]
+    },
+    {
+      "type": "group",
       "title": "Results",
       "blocks": [
         { "type": "subtitle", "text": "OpenLane" },
@@ -62,34 +77,37 @@
             { "header": "F1 ↑" },
             { "header": "F1@0.5 m ↑" },
             { "header": "Cat. Acc ↑" },
-            { "header": "x near ↓" },
-            { "header": "x far ↓" },
-            { "header": "z near ↓" },
-            { "header": "z far ↓" }
+            { "header": "x error (m) ↓<br><small>near / far</small>" },
+            { "header": "z error (m) ↓<br><small>near / far</small>" }
           ],
           "rows": [
-            { "cells": ["<i>With LiDAR, multiple frames or map priors</i>", "", "", "", "", "", "", "", "", ""] },
-            { "cells": ["SparseLaneSTP", "R50 (multi-frame)", "720×960", "66.1", "–", "–", ".203", ".240", ".066", ".092"] },
-            { "cells": ["HSDF-Lane", "R50 (LiDAR height, training)", "600×800", "66.3", "–", "–", ".201", ".223", ".088", ".114"] },
-            { "cells": ["HSDF-Lane + FPN", "R50 (LiDAR height, training)", "600×800", "66.9", "–", "–", ".186", ".226", ".084", ".114"] },
-            { "cells": ["SGC-Lane", "Swin-B (SD map)", "720×960<sup>‡</sup>", "68.0", "–", "–", ".197", ".237", ".072", ".101"] },
-            { "cells": ["<i>Camera only, single frame</i>", "", "", "", "", "", "", "", "", ""] },
-            { "cells": ["GLane3D-Lite", "R18", "384×720", "61.5", "53.8", "–", ".221", ".252", ".073", ".101"] },
-            { "cells": ["BEV-LaneDet<sup>†</sup>", "R34", "576×1024", "62.1", "–", "–", ".212", ".247", ".088", ".116"] },
-            { "cells": ["ReManNet", "R18", "360×480", "63.5", "–", "92.8", ".222", ".265", ".069", ".089"] },
-            { "cells": ["LATR", "R50", "720×960", "61.9", "54.0", "92.0", ".219", ".259", ".075", ".104"] },
-            { "cells": ["GLane3D-Base", "R50", "384×720", "63.9", "57.9", "–", ".193", ".234", ".065", ".090"] },
-            { "cells": ["Rethinking", "R50", "720×960<sup>‡</sup>", "64.7", "–", "92.8", ".205", ".255", ".074", ".105"] },
-            { "cells": ["ReManNet", "R50", "360×480", "65.7", "–", "94.7", ".189", ".205", ".060", ".072"] },
-            { "cells": ["GLane3D-Large", "Swin-B", "512×960", "66.0", "61.1", "–", ".170", ".203", ".063", ".087"] },
-            { "cells": ["<i>Ours (camera only, single frame)</i>", "", "", "", "", "", "", "", "", ""] },
-            { "class": "baseline-row", "cells": ["<i>Dense baseline (clustering)</i>", "<i>R18</i>", "<i>600×800</i>", "<i>64.1</i>", "<i>56.7</i>", "<i>89.7</i>", "<i>.207</i>", "<i>.237</i>", "<i>.069</i>", "<i>.101</i>"] },
-            { "class": "baseline-row", "cells": ["G2L-S", "R18", "360×480", "64.7", "57.2", "91.4", ".211", ".238", ".074", ".106"] },
-            { "class": "baseline-row", "cells": ["G2L-S", "R18", "600×800", "67.5", "60.7", "92.7", ".190", ".222", ".069", ".099"] },
-            { "class": "baseline-row", "cells": ["G2L-B", "R50", "600×800", "<u>68.3</u>", "<u>61.8</u>", "93.5", ".195", ".216", ".066", ".095"] },
-            { "class": "baseline-row", "cells": ["G2L-D (frozen DINOv3)", "ViT-B/16", "600×800", { "v": "69.1", "class": "best" }, { "v": "63.2", "class": "best" }, "93.7", ".165", ".207", ".064", ".091"] }
+            { "cells": ["<i>With LiDAR, multiple frames or map priors</i>", "", "", "", "", "", "", ""] },
+            { "cells": ["SparseLaneSTP <small>multi-frame</small>", "R50", "720×960", "66.1", "–", "–", ".203 / .240", ".066 / .092"] },
+            { "cells": ["HSDF-Lane <small>LiDAR height in training</small>", "R50", "600×800", "66.3", "–", "–", ".201 / .223", ".088 / .114"] },
+            { "cells": ["HSDF-Lane + FPN <small>LiDAR height in training</small>", "R50", "600×800", "66.9", "–", "–", ".186 / .226", ".084 / .114"] },
+            { "cells": ["SGC-Lane <small>SD map</small>", "Swin-B", "720×960<sup>‡</sup>", "68.0", "–", "–", ".197 / .237", ".072 / .101"] },
+            { "cells": ["<i>Camera only, single frame</i>", "", "", "", "", "", "", ""] },
+            { "cells": ["GLane3D-Lite", "R18", "384×720", "61.5", "53.8", "–", ".221 / .252", ".073 / .101"] },
+            { "cells": ["BEV-LaneDet <small>our reproduction</small>", "R34", "576×1024", "62.1", "–", "–", ".212 / .247", ".088 / .116"] },
+            { "cells": ["ReManNet", "R18", "360×480", "63.5", "–", "92.8", ".222 / .265", ".069 / .089"] },
+            { "cells": ["LATR", "R50", "720×960", "61.9", "54.0", "92.0", ".219 / .259", ".075 / .104"] },
+            { "cells": ["GLane3D-Base", "R50", "384×720", "63.9", "57.9", "–", ".193 / .234", ".065 / .090"] },
+            { "cells": ["Rethinking", "R50", "720×960<sup>‡</sup>", "64.7", "–", "92.8", ".205 / .255", ".074 / .105"] },
+            { "cells": ["ReManNet", "R50", "360×480", "65.7", "–", "94.7", ".189 / .205", ".060 / .072"] },
+            { "cells": ["GLane3D-Large", "Swin-B", "512×960", "66.0", "61.1", "–", ".170 / .203", ".063 / .087"] },
+            { "cells": ["<i>Ours (camera only, single frame)</i>", "", "", "", "", "", "", ""] },
+            { "class": "baseline-row", "cells": ["<i>Dense baseline (clustering)</i>", "<i>R18</i>", "<i>600×800</i>", "<i>64.1</i>", "<i>56.7</i>", "<i>89.7</i>", "<i>.207 / .237</i>", "<i>.069 / .101</i>"] },
+            { "class": "baseline-row", "cells": ["G2L-S", "R18", "360×480", "64.7", "57.2", "91.4", ".211 / .238", ".074 / .106"] },
+            { "class": "baseline-row", "cells": ["G2L-S", "R18", "600×800", "67.5", "60.7", "92.7", ".190 / .222", ".069 / .099"] },
+            { "class": "baseline-row", "cells": ["G2L-B", "R50", "600×800", "<u>68.3</u>", "<u>61.8</u>", "93.5", ".195 / .216", ".066 / .095"] },
+            { "class": "baseline-row", "cells": ["G2L-D (frozen DINOv3)", "ViT-B/16", "600×800", {"v": "69.1", "class": "best"}, {"v": "63.2", "class": "best"}, "93.7", ".165 / .207", ".064 / .091"] }
           ],
-          "legend": "†: our reproduction; ‡: not stated for this model; –: not reported. Errors in metres. Ours: seed 0 (3-run mean: G2L-S 67.36 ± 0.13, dense baseline 63.90 ± 0.19)."
+          "legend": "‡: not stated for this model; –: not reported. Bold / underlined: best / second best. Ours: seed 0 (3-run mean: G2L-S 67.36 ± 0.13, dense baseline 63.90 ± 0.19)."
+        },
+        {
+          "type": "html",
+          "align": "left",
+          "body": "<p class=\"table-note\">BEV-LaneDet is our reproduction (58.4 F1 under the original paper's evaluation, 62.1 under the official one). It is linked from the <a href=\"https://github.com/gigo-team/bev_lane_det\" target=\"_blank\" rel=\"noopener\">original authors' repository</a>.</p>"
         },
         { "type": "subtitle", "text": "Assembly on identical dense outputs" },
         {
@@ -109,23 +127,23 @@
             { "cells": ["Clustering (tuned on val)", "65.7", "−1.7", "67.7", "63.9", "59.0"] },
             { "cells": ["Greedy row linking", "63.7", "−3.8", "65.8", "61.7", "57.1"] },
             { "cells": ["Hungarian row linking", "64.2", "−3.3", "66.3", "62.2", "57.5"] },
-            { "class": "baseline-row", "cells": ["G2L", { "v": "67.5", "class": "best" }, "–", "71.1", "64.2", "60.7"] },
+            { "class": "baseline-row", "cells": ["G2L", {"v": "67.5", "class": "best"}, "–", "71.1", "64.2", "60.7"] },
             { "cells": ["<i>Separately trained networks</i>", "", "", "", "", ""] },
             { "cells": ["Dense baseline, clustering", "64.1", "−3.4", "58.8", "70.5", "56.7"] },
-            { "cells": ["Dense baseline + learned adjacency", { "v": "64.2", "class": "best" }, "−3.2", "71.1", "58.6", "59.2"] },
+            { "cells": ["Dense baseline + learned adjacency", {"v": "64.2", "class": "best"}, "−3.2", "71.1", "58.6", "59.2"] },
             { "cells": ["<i>Dense baseline frozen, only the assembly module trained (8 epochs)</i>", "", "", "", "", ""] },
             { "cells": ["Learned adjacency", "64.0", "−3.5", "71.3", "58.1", "–"] },
-            { "class": "baseline-row", "cells": ["G2L grouping head", { "v": "66.1", "class": "best" }, "−1.3", "72.1", "61.1", "–"] },
-            { "cells": ["<i>BEV-LaneDet dense head (R34, our training setting)</i>", "", "", "", "", ""] },
+            { "class": "baseline-row", "cells": ["G2L grouping head", {"v": "66.1", "class": "best"}, "−1.3", "72.1", "61.1", "–"] },
+            { "cells": ["<i>BEV-LaneDet dense head (our reproduction, R34, our training setting)</i>", "", "", "", "", ""] },
             { "cells": ["Clustering", "62.3", "−1.4", "65.2", "59.7", "–"] },
-            { "class": "baseline-row", "cells": ["G2L", { "v": "63.7", "class": "best" }, "–", "70.3", "58.3", "–"] },
+            { "class": "baseline-row", "cells": ["G2L", {"v": "63.7", "class": "best"}, "–", "70.3", "58.3", "–"] },
             { "cells": ["G2L weights, clustering", "62.4", "−1.4", "65.2", "59.7", "–"] }
           ],
-          "legend": "ΔF1 relative to G2L-S (last block: to G2L on BEV-LaneDet), computed before rounding."
+          "legend": "Bold: best F1 in each block. ΔF1 relative to G2L-S (last block: to G2L on BEV-LaneDet), computed before rounding."
         },
         {
           "type": "html",
-          "body": "<img src=\"static/images/qualitative.png\" alt=\"Clustering versus G2L on three frames\" style=\"width:66%;max-width:640px;display:block;margin:1.5rem auto 0;\"><p class=\"fig-caption\">Clustering vs. G2L on identical G2L-S weights (red: ground truth, green: prediction). Clustering extends a lane 23, 49 and 17 m past ground truth; every lane of G2L ends within 7 m.</p>"
+          "body": "<img src=\"static/images/qualitative.png\" alt=\"Clustering versus G2L on three frames\" class=\"wide-sm\" style=\"width:66%;max-width:640px;display:block;margin:1.5rem auto 0;\"><p class=\"fig-caption\">Clustering vs. G2L on identical G2L-S weights (red: ground truth, green: prediction). Clustering extends a lane 23, 49 and 17 m past ground truth; every lane of G2L ends within 7 m.</p>"
         },
         { "type": "subtitle", "text": "Efficiency on a Jetson Orin Nano Super" },
         {
@@ -140,33 +158,39 @@
             { "header": "F1 ↑" }
           ],
           "rows": [
-            { "class": "baseline-row", "cells": ["G2L-S (R18)", "in graph", "22.2", "32.1", { "v": "12.1 / 12.3", "class": "best" }, "<u>67.5</u>"] },
-            { "cells": ["Anchor3DLane (R18)", "NMS*", { "v": "12.2", "class": "best" }, "38.0", "<b>12.1</b> / 13.4", "53.1"] },
+            { "class": "baseline-row", "cells": ["G2L-S (R18)", "in graph", "22.2", "32.1", {"v": "12.1 / 12.3", "class": "best"}, "<u>67.5</u>"] },
+            { "cells": ["Anchor3DLane (R18)", "NMS*", {"v": "12.2", "class": "best"}, "38.0", "<b>12.1</b> / 13.4", "53.1"] },
             { "cells": ["Anchor3DLane++ (R18)", "NMS*", "217.4", "40.3", "14.0 / 14.9", "57.9"] },
-            { "class": "baseline-row", "cells": ["<i>Dense baseline (R18)</i>", "clustering", "21.2", { "v": "31.3", "class": "best" }, "21.6 / 30.2", "64.1"] },
-            { "cells": ["BEV-LaneDet<sup>†</sup> (R34)", "clustering", "43.2", "54.6", "25.5 / 80.0", "62.1"] },
-            { "class": "baseline-row", "cells": ["G2L-B (R50)", "in graph", "46.9", "80.9", "25.6 / 26.6", { "v": "68.3", "class": "best" }] },
+            { "class": "baseline-row", "cells": ["<i>Dense baseline (R18)</i>", "clustering", "21.2", {"v": "31.3", "class": "best"}, "21.6 / 30.2", "64.1"] },
+            { "cells": ["BEV-LaneDet <small>our reproduction</small> (R34)", "clustering", "43.2", "54.6", "25.5 / 80.0", "62.1"] },
+            { "class": "baseline-row", "cells": ["G2L-B (R50)", "in graph", "46.9", "80.9", "25.6 / 26.6", {"v": "68.3", "class": "best"}] },
             { "cells": ["LATR<sup>◇</sup> (R50)", "threshold*", "48.2", "144.2", "62.2 / 62.8", "61.9"] },
             { "cells": ["PersFormer (EffNet-B7)", "NMS*", "61.6", "92.2", "82.0 / 84.3", "53.1"] },
             { "cells": ["HSDF-Lane + FPN<sup>◇</sup> (R50)", "clustering", "35.2", "113.1", "130.1 / 211.3", "66.9"] },
             { "cells": ["SC-Lane (R50)", "clustering", "90.0", "329.1", "190.7 / 264.3", "64.3"] }
           ],
-          "legend": "†: our reproduction; *: GPU post-processing; ◇: partly fp32. G2L-S latency grows by 0.3 ms from 0 to 12 lanes (vs. 10.0 ms for the clustering baseline)."
-        }
-      ]
-    },
-    {
-      "type": "group",
-      "title": "On-Device Results",
-      "blocks": [
-        {
-          "type": "html",
-          "body": "<div class=\"device-grid\"><figure class=\"device-item\"><img src=\"static/images/jetson_up_down.jpg\" alt=\"Up and down slope\" loading=\"lazy\"><figcaption>Up &amp; down slope</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_curve.jpg\" alt=\"Curve\" loading=\"lazy\"><figcaption>Curve</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_night.jpg\" alt=\"Night\" loading=\"lazy\"><figcaption>Night</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_extreme_weather.jpg\" alt=\"Extreme weather\" loading=\"lazy\"><figcaption>Extreme weather</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_intersection.jpg\" alt=\"Intersection\" loading=\"lazy\"><figcaption>Intersection</figcaption></figure><figure class=\"device-item\"><img src=\"static/images/jetson_merge_split.jpg\" alt=\"Merge and split\" loading=\"lazy\"><figcaption>Merge &amp; split (12 lanes, 12.29 ms)</figcaption></figure></div>"
+          "legend": "*: GPU post-processing; ◇: partly fp32. G2L-S latency grows by 0.3 ms from 0 to 12 lanes (vs. 10.0 ms for the clustering baseline)."
         }
       ]
     }
   ],
   "poster": { "enabled": false, "file": "paper_poster.pdf" },
-  "bibtex": { "enabled": true, "title": "BibTeX", "entry": "@article{jia2026grid2lane,\n  title   = {Grid2Lane: Cells Estimate Geometry, Queries Decide Lanes for Monocular 3D Lane Detection},\n  author  = {Jia, Xiang and Xu, Zhicheng and Xia, Jiangdong and Aiersilan, Aizierjiang},\n  journal = {arXiv preprint arXiv:2612.23065},\n  year    = {2026}\n}" },
-  "footer": { "showLinks": false, "text": "© 2026 The authors." }
+  "bibtex": {
+    "enabled": true,
+    "title": "BibTeX",
+    "entry": "@article{jia2026grid2lane,\n  title   = {Grid2Lane: Cells Estimate Geometry, Queries Decide Lanes for Monocular 3D Lane Detection},\n  author  = {Jia, Xiang and Xu, Zhicheng and Xia, Jiangdong and Aiersilan, Aizierjiang},\n  journal = {arXiv preprint arXiv:2612.23065},\n  year    = {2026}\n}"
+  },
+  "footer": { "showLinks": false, "text": "Driving images and videos are from OpenLane, which is built on the Waymo Open Dataset. This publication was made using the Waymo Open Dataset, provided by Waymo LLC under the Waymo Dataset License Agreement for Non-Commercial Use, available at <a href=\"https://waymo.com/open/terms/\" target=\"_blank\" rel=\"noopener\">waymo.com/open/terms</a>.<br>© 2026 The authors." },
+  "lead": [
+    {
+      "type": "html",
+      "align": "center",
+      "body": "<p class=\"lead-line\">69.1 F1 on OpenLane (G2L-D). G2L-S runs in 12.1 ms on a Jetson Orin Nano Super.</p>"
+    },
+    {
+      "type": "road3d",
+      "data": "static/data/road3d.json",
+      "caption": "Road surface predicted by our RPP module from a single image, trained with lane annotations only, without LiDAR or road-height supervision. Green: prediction; pink: ground truth. Drag to rotate. Width ×2, height ×4."
+    }
+  ]
 }

@@ -449,3 +449,33 @@ body {
   .teaser-left, .teaser-right { flex: 1 1 100%; }
   .method-notes, .device-grid { grid-template-columns: 1fr; }
 }
+
+.content .lead-line { margin-bottom: 1.2rem; font-size: 1rem; color: #333; }
+
+/* Clips */
+.clip { display: block; width: 100%; height: auto; background: #fff; border: 1px solid #e5e7eb; }
+.clip-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.clip-tabs button { font: inherit; font-size: 0.9rem; min-height: 40px; padding: 6px 16px; border: 1px solid #c5ccd6; border-radius: 20px; background: #fff; color: #333; cursor: pointer; }
+.clip-tabs button:hover { background: #f4f6f8; }
+.clip-tabs button[aria-pressed="true"] { background: #363636; border-color: #363636; color: #fff; }
+.clip-tabs button:focus-visible { outline: 2px solid #2f6fb0; outline-offset: 2px; }
+.clip-toggle { display: block; margin: 8px 0 0 auto; min-height: 36px; padding: 4px 14px; font: inherit; font-size: 0.85rem; color: #333; background: #fff; border: 1px solid #c5ccd6; border-radius: 18px; cursor: pointer; }
+.clip-toggle:hover { background: #f4f6f8; }
+.clip-toggle:focus-visible { outline: 2px solid #2f6fb0; outline-offset: 2px; }
+
+/* Table additions */
+.results-table small { font-size: 0.8em; font-weight: 400; color: #5b6472; }
+.content .table-note { font-size: 0.88rem; line-height: 1.55; color: #333; margin-top: 0.8rem; }
+
+/* Draggable 3D road */
+.road3d { display: grid; grid-template-columns: 46fr 54fr; gap: 12px; align-items: stretch; }
+.road3d img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; }
+.road3d canvas { display: block; width: 100%; height: 100%; min-height: 0; border: 1px solid #e5e7eb; background: #fff; cursor: grab; touch-action: pan-y; }
+.road3d canvas:active { cursor: grabbing; }
+.road3d canvas:focus-visible { outline: 2px solid #2f6fb0; outline-offset: 2px; }
+
+@media screen and (max-width: 768px) {
+  .road3d { grid-template-columns: 1fr; }
+  .road3d canvas { height: 300px; }
+  .split-fig, .wide-sm { width: 100% !important; }
+}
